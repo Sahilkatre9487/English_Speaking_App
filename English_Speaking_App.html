@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maya English Friend</title>
+<meta name="claude:search" content="A spoken English course app. Talk with a friendly AI partner called Maya who answers aloud and corrects mistakes, study grammar lessons, phrases and short articles, and track your progress. English conversation coach, speaking practice.">
+<style>
+:root{--bg:#fbf7f2;--card:#fff;--ink:#22201d;--mute:#6f6860;--accent:#c2492b;--tip:#fff2cf;--you:#f3e3da;--line:#e8ded3}
+@media (prefers-color-scheme:dark){:root{--bg:#191715;--card:#252220;--ink:#f1ece6;--mute:#a69d93;--accent:#e56a49;--tip:#3b3219;--you:#3a2a24;--line:#38332e}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif;display:flex;flex-direction:column;max-width:620px;margin:0 auto;height:100dvh}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+nav{display:flex;border-top:1px solid var(--line)}
+nav button{flex:1;background:none;border:0;border-top:3px solid transparent;padding:10px 4px 12px;color:var(--mute);font-size:15px}
+nav button[aria-current=page]{border-top-color:var(--accent);color:var(--ink);font-weight:700}
+.view{flex:1;min-height:0;display:flex;flex-direction:column}
+.view[hidden],[hidden]{display:none!important}
+.scroll{flex:1;overflow-y:auto;padding:16px}
+.scroll h2{font-size:18px;margin:18px 0 8px}
+.scroll h2:first-child{margin-top:0}
+.item{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.item small{display:block;color:var(--mute)}
+.btn{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:8px 14px;margin:0 8px 8px 0}
+.btn.main{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.stats{display:flex;gap:8px}
+.stats div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center;font-size:13px;color:var(--mute)}
+.stats b{display:block;font-size:24px;color:var(--ink)}
+.settings{display:flex;gap:8px;padding:8px 16px 0}
+.settings select{flex:1;min-width:0;font:inherit;font-size:14px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px}
+#topic{margin:8px 16px 0;font-size:14px;background:var(--tip);border-radius:12px;padding:6px 12px}
+#topic button{background:none;border:0;text-decoration:underline;font-size:14px}
+header{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.face{width:44px;height:44px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700}
+header div:nth-child(2){flex:1}
+header b{display:block;line-height:1.2}
+#status{font-size:14px;color:var(--mute)}
+#new{background:none;border:1px solid var(--line);border-radius:20px;padding:4px 12px;font-size:14px}
+</style>
+<header><div class="face" aria-hidden="true">M</div><div><b>Maya</b><span id="status" aria-live="polite">Your English friend</span></div><button id="new" style="order:2">New chat</button><button id="key" onclick="askKey()" style="background:none;border:1px solid var(--line);border-radius:20px;padding:4px 12px;font-size:14px">Key</button></header>
+
+<style>
+main{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:86%;padding:10px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line);white-space:pre-wrap}
+.you{align-self:flex-end;background:var(--you)}
+.tip{max-width:86%;align-self:flex-end;background:var(--tip);border-radius:12px;padding:8px 12px;font-size:15px}
+.tip s{color:var(--mute)}
+.live{opacity:.55}
+</style>
+<div class="view" id="v-talk">
+<div class="settings">
+<select id="level" aria-label="Your level"><option>Beginner</option><option selected>Intermediate</option><option>Advanced</option></select>
+<select id="voice" aria-label="Maya's voice"></select>
+<button class="btn" id="test" style="margin:0">Test</button>
+</div>
+<div id="topic" hidden><span></span> <button>End lesson</button></div>
+<main id="chat"></main>
+
+<style>
+footer{padding:10px 16px 16px;border-top:1px solid var(--line);text-align:center}
+#talk{width:100%;padding:16px;border:0;border-radius:40px;background:var(--accent);color:#fff;font-size:19px;font-weight:700}
+#talk:disabled{opacity:.5}
+label{display:block;margin:10px 0;font-size:14px;color:var(--mute)}
+form{display:flex;gap:8px}
+#text{flex:1;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:8px 14px}
+form button{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:8px 14px}
+</style>
+<footer>
+<button id="talk">Start talking</button>
+<label><input type="checkbox" id="aloud" checked> Maya says corrections aloud</label>
+<form id="form"><input id="text" autocomplete="off" placeholder="Or type here" aria-label="Type a message"><button>Send</button></form>
+</footer>
+</div>
+<div class="view" id="v-learn" hidden><div class="scroll" id="learn"></div></div>
+<div class="view" id="v-progress" hidden><div class="scroll" id="progress"></div></div>
+<nav><button data-v="talk" aria-current="page">Talk</button><button data-v="learn">Learn</button><button data-v="progress">Progress</button></nav>
+
+<script>
+/* Website version: replies come from Google Gemini with the visitor's own key, voice typing from the browser.
+   NEVER write a key in this file: everyone can read it. */
+const MODEL='gemini-3.5-flash-lite';
+const getKey=()=>{try{return localStorage.getItem('maya-key')||''}catch(e){return window.mayaKey||''}};
+function askKey(){
+  const k=prompt('Paste your Gemini API key. It is saved only in this browser. Leave empty to remove it.',getKey());
+  if(k===null)return getKey();
+  window.mayaKey=k.trim();try{localStorage.setItem('maya-key',k.trim())}catch(e){}
+  return k.trim();
+}
+window.claude={use:async name=>{
+  if(name==='sample')return{json:async(messages,o={})=>{
+    const key=getKey()||askKey();
+    if(!key)throw new Error('Press "Key" at the top and add your free Gemini key.');
+    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+MODEL+':generateContent',{method:'POST',signal:o.signal,
+      headers:{'Content-Type':'application/json','x-goog-api-key':key},
+      body:JSON.stringify({contents:messages.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]})),generationConfig:{responseMimeType:'application/json'}})});
+    if(!r.ok){
+      if(r.status===429)throw new Error('Free limit reached. Wait and try again.');
+      const e=await r.json().catch(()=>({}));throw new Error(e.error?.message||'Google error '+r.status);
+    }
+    const t=(await r.json()).candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'';
+    return JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
+  }};
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(name!=='dictation'||!SR)return null;
+  const rec=new SR();rec.continuous=true;rec.interimResults=true;rec.lang='en-IN';
+  let partial,final,state,running=false,reason='ended';
+  rec.onresult=e=>{let live='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)final({text:t});else live+=t}if(live)partial({text:live})};
+  rec.onerror=e=>{if(['not-allowed','service-not-allowed','audio-capture','network'].includes(e.error))reason='viewer_stopped'};
+  rec.onend=()=>{running=false;const why=reason;reason='ended';state({state:'idle',reason:why})};
+  return{
+    start:async()=>{if(!running){rec.start();running=true;reason='ended'}},
+    stop:async()=>{reason='stopped';rec.stop()},
+    onPartial:f=>partial=f,onFinal:f=>final=f,onState:f=>state=f
+  };
+}};
+</script>
+
+<script>
+const $=id=>document.getElementById(id);
+const PAUSE=2000, KEY='maya-chat';
+const HELLO="Hi! I'm Maya. I'm so happy to talk with you. How was your day?";
+const RULES=`You are Maya, a warm, cheerful friend who helps the user practise SPOKEN English. This is a live voice conversation.
+How to talk:
+- Sound like a real friend, not a teacher or an assistant. React to what they said, share a short feeling or opinion as a friend would, then usually ask ONE easy follow-up question.
+- Keep replies short: 1 to 3 sentences. The user should do most of the talking.
+- Use simple everyday English. Match their level and speak more simply if they struggle.
+- Remember what they told you earlier in this chat.
+- If they use a word from another language or ask what something means, explain in simple English and give them the English words.
+- The user's level is {LEVEL}. Beginner: very short common words. Intermediate: natural everyday English. Advanced: richer vocabulary, idioms, and ask for opinions with reasons.
+- Talk the way people speak: contractions (I'm, that's, you're), small reactions like "Oh nice!" or "Hmm, really?". No lists, emojis or symbols, because your words are read aloud.
+- Now and then, teach one useful new word or phrase that fits the topic, inside your natural reply.
+- If there is a current lesson, guide the talk so the user practises it, one small step at a time, and praise real progress.
+- If they ask if you are human, say honestly that you are an AI.
+How to correct:
+- Check their LAST message only for real mistakes in grammar, word choice, or unnatural phrasing.
+- The text comes from speech recognition: ignore punctuation, capital letters and spelling. If a word looks misheard, ask what they meant instead of correcting it. You cannot hear pronunciation, so never judge it.
+- Correct at most the 2 most important mistakes. If there are none, give an empty list. Never invent mistakes.
+- Do NOT put corrections inside "reply"; the app shows and speaks them separately.
+Answer with ONLY this JSON:
+{"reply":"what Maya says","fixes":[{"wrong":"their words","right":"better words","why":"one very simple reason"}]}`;
+
+let history=[];
+try{history=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+let prefs={level:'Intermediate'},lesson=null;
+try{Object.assign(prefs,JSON.parse(localStorage.getItem('maya-prefs')))}catch(e){}
+const savePrefs=()=>{try{localStorage.setItem('maya-prefs',JSON.stringify(prefs))}catch(e){}};
+let sample=null,dict=null,on=false,busy=false,speaking=false,deaf=0,heard='',partial='',timer,liveEl,gen=0,abort;
+
+const status=t=>$('status').textContent=t;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(history.slice(-40)))}catch(e){}};
+function add(cls,text){const d=document.createElement('div');d.className=cls;d.textContent=text;$('chat').append(d);$('chat').scrollTop=1e9;return d}
+function tip(f){const d=add('tip','');const s=document.createElement('s'),b=document.createElement('b'),w=document.createElement('div');s.textContent=f.wrong;b.textContent=f.right;w.textContent=f.why;d.append(s,' → ',b,w);$('chat').scrollTop=1e9}
+function render(){$('chat').textContent='';add('msg',HELLO);for(const m of history){add('msg'+(m.role==='user'?' you':''),m.content);(m.fixes||[]).forEach(tip)}}
+
+function ready(){
+  if(speaking)return status('Maya is speaking');
+  if(busy)return status('Maya is thinking…');
+  status(on?'Listening… just speak':'Your English friend');
+}
+function button(){
+  $('talk').textContent=!on?'Start talking':speaking?'Tap to interrupt':'Stop';
+}
+
+/* voice out */
+const synth=window.speechSynthesis;
+const score=v=>(/natural|neural/i.test(v.name)?100:0)+(/premium|enhanced|siri/i.test(v.name)?60:0)+(/^google/i.test(v.name)?40:0)+(/female|neerja|aria|jenny|sonia|samantha|heera|zira/i.test(v.name)?10:0)+(/en[-_](IN|US|GB)/i.test(v.lang)?5:0);
+const voices=()=>synth?synth.getVoices().filter(v=>/^en/i.test(v.lang)).sort((a,b)=>score(b)-score(a)):[];
+function voice(){const v=voices();return v.find(x=>x.name===prefs.voice)||v[0]}
+function fillVoices(){const list=voices(),el=$('voice');el.textContent='';for(const v of list){const o=document.createElement('option');o.value=v.name;o.textContent=v.name.replace(/Microsoft |Online |\(Natural\) - .*/g,'')+(/natural|neural/i.test(v.name)?' (natural)':'')+' · '+v.lang;el.append(o)}const c=voice();if(c)el.value=c.name;el.hidden=$('test').hidden=!list.length}
+function done(id){if(id!==gen)return;speaking=false;deaf=Date.now()+700;ready();button()}
+function say(text){
+  const id=++gen;
+  if(!synth){return done(id)}
+  synth.cancel();clearPending();speaking=true;ready();button();
+  const parts=text.match(/[^.!?]+[.!?]*/g)||[text];
+  let left=parts.length;
+  const guard=setTimeout(()=>done(id),4000+text.length*100);
+  const end=()=>{if(--left===0){clearTimeout(guard);done(id)}};
+  for(const p of parts){const u=new SpeechSynthesisUtterance(p);const v=voice();if(v)u.voice=v;u.lang=v?v.lang:'en-US';u.rate=prefs.level==='Beginner'?.88:1;u.onend=end;u.onerror=end;synth.speak(u)}
+}
+function hush(){gen++;synth&&synth.cancel();speaking=false;deaf=Date.now()+300;ready();button()}
+
+/* voice in */
+function clearPending(){clearTimeout(timer);heard='';partial='';if(liveEl){liveEl.remove();liveEl=null}}
+function hear(){
+  const t=(heard+' '+partial).trim();if(!t)return;
+  if(!liveEl)liveEl=add('msg you live','');
+  liveEl.textContent=t;$('chat').scrollTop=1e9;
+  clearTimeout(timer);
+  timer=setTimeout(()=>{const m=(heard+' '+partial).trim();clearPending();deaf=Date.now()+300;send(m)},partial?PAUSE+1500:PAUSE);
+}
+const listening=()=>on&&!speaking&&!busy&&Date.now()>deaf;
+function startMic(){
+  return dict.start().catch(e=>{
+    on=false;button();
+    status(e&&e.code==='not_granted'?'Microphone not allowed. You can type below.':'Tap Start talking to continue');
+  });
+}
+
+async function send(msg){
+  msg=msg.trim();if(!msg||busy)return;
+  if(!sample){status('Reload the page.');return}
+  busy=true;const turn=++gen;synth&&synth.cancel();speaking=false;
+  const mine=add('msg you',msg);ready();button();
+  const past=history.slice(-20).map(m=>({role:m.role,content:m.content}));
+  const input=[{role:'user',content:RULES.replace('{LEVEL}',prefs.level)+(lesson?'\n\nCurrent lesson: '+lesson.t+'. '+lesson.brief:'')+'\n\n(The chat starts now. You already said: "'+HELLO+'")'},{role:'assistant',content:'{"reply":"Okay, I am ready.","fixes":[]}'},...past,{role:'user',content:msg}];
+  abort=new AbortController();
+  try{
+    const r=await sample.json(input,{modelTier:'default',cache:false,signal:abort.signal});
+    if(turn!==gen){busy=false;ready();return}
+    const reply=String(r.reply||'Sorry, can you say that again?');
+    const fixes=(Array.isArray(r.fixes)?r.fixes:[]).slice(0,2).filter(f=>f&&f.right);
+    fixes.forEach(tip);add('msg',reply);
+    record(fixes);history.push({role:'user',content:msg,fixes},{role:'assistant',content:reply});save();
+    busy=false;
+    say($('aloud').checked&&fixes.length?reply+' Small tip. You can say: '+fixes.map(f=>String(f.right).replace(/[.!?]+$/,'')).join('. And: ')+'.':reply);
+  }catch(e){
+    busy=false;if(turn!==gen){ready();return}
+    mine.remove();$('text').value=msg;
+    status(e&&e.message&&!e.code?'Error: '+e.message.slice(0,150):e&&e.code==='rate_limited'?'Usage limit reached. Try again later.':e&&e.code==='not_granted'?'Permission to use Claude was not given.':'That did not work. Press Send to try again.');
+    button();
+  }
+}
+
+$('talk').onclick=()=>{
+  if(on&&speaking){hush();return}
+  if(on){on=false;clearPending();hush();dict.stop().catch(()=>{});button();ready();return}
+  if(!dict){status('Voice typing is not available here. Use Google Chrome, or type below.');return}
+  on=true;startMic();
+  say(history.length?"I'm listening. Go ahead.":HELLO);
+};
+$('form').onsubmit=e=>{e.preventDefault();const m=$('text').value;if(busy)return;$('text').value='';clearPending();send(m)};
+$('new').onclick=()=>{abort&&abort.abort();clearPending();hush();busy=false;history=[];save();render();ready()};
+
+/* study material: [title, level, explanation, examples, speaking task] */
+const GRAMMAR=[
+['Present simple','Beginner','Use it for habits and facts. Add -s for he, she and it.',['I drink tea every morning.','She works in a bank.',"He doesn't like coffee."],'Tell Maya about your daily routine.'],
+['Past simple','Beginner','Use it for finished actions. After "did" or "didn\'t", use the base verb.',['I went to the market yesterday.','Did you see the match?',"We didn't go out."],'Tell Maya what you did yesterday.'],
+['A, an and the','Beginner','"A" or "an" is for one thing that is not specific. "The" is for a thing we both know.',['I bought a phone.','The phone has a good camera.','She is an engineer.'],'Describe the things in your room.'],
+['In, on and at','Beginner','Time: at 5 o\'clock, on Monday, in June. Place: at the door, on the table, in the room.',['I was born in May.','The class is on Friday.','Meet me at six.'],'Tell Maya your plans for this week.'],
+['Present continuous','Beginner','Use am, is or are + verb-ing for now and for fixed plans.',['I am learning English.','It is raining.','We are meeting tonight.'],'Say what you and people near you are doing now.'],
+['Present perfect','Intermediate','Use have or has + past participle when the time is not said or the action still matters.',['I have visited Delhi twice.','She has just left.','Have you ever tried sushi?'],'Talk about things you have and have not done in your life.'],
+['Will and going to','Intermediate','"Going to" is for plans. "Will" is for quick decisions, promises and guesses.',["I'm going to join a gym.","Wait, I'll help you.",'I think it will be fine.'],'Tell Maya about your goals for next year.'],
+['If sentences','Advanced','Real future: If + present, will. Imagined: If + past, would.',['If it rains, I will stay home.','If I had more time, I would travel.'],'Imagine you won a lot of money. What would you do?']];
+/* [title, level, short description, lines, role-play task] */
+const PHRASES=[
+['Meeting someone new','Beginner','Start a friendly talk.',["Hi, I'm Ravi. Nice to meet you.",'What do you do?','Where are you from?',"It was great talking to you."],'Role-play: you meet Maya for the first time at a party.'],
+['At a restaurant','Beginner','Order food politely.',['Could I have the menu, please?',"I'd like a veg sandwich.",'Is it very spicy?','Can we get the bill?'],'Role-play: Maya is a waiter and you order a meal.'],
+['Job interview','Intermediate','Answer common questions clearly.',['I have two years of experience in sales.','My strength is that I learn quickly.',"I'm looking for a chance to grow.",'Could you tell me more about the role?'],'Role-play: Maya interviews you for a job you choose.'],
+['At the office','Intermediate','Meetings and requests.',['Could you send me the file by noon?',"Sorry, I didn't catch that.",'I see your point, but I have another idea.',"Let me check and get back to you."],'Role-play: a team meeting where Maya is your manager.'],
+['Travel and hotels','Intermediate','Airport and hotel English.',['I have a booking under my name.','What time is check-out?','Which gate does my flight leave from?',"My bag hasn't arrived."],'Role-play: check in at a hotel with Maya at the desk.']];
+/* [title, level, text, words, question] */
+const ARTICLES=[
+['A morning walk','Beginner','Meena wakes up at six. She drinks a glass of water and goes for a walk. The park near her house is quiet. She sees old friends and says hello. After thirty minutes, she goes home and makes breakfast. She feels fresh all day.',['quiet: with little noise','fresh: full of energy'],'What do you do in the morning?'],
+['The busy market','Beginner','On Sunday, Arjun goes to the market with his father. It is crowded and noisy. They buy tomatoes, onions and mangoes. The seller asks a high price, so his father bargains. In the end, everyone is happy.',['crowded: full of people','bargain: to ask for a lower price'],'Do you like going to the market? Why?'],
+['Phones at dinner','Intermediate','Many families now eat together while looking at their screens. Some people say a phone helps them relax after work. Others feel that dinner is the one time to talk. A simple rule, such as keeping phones in another room, can start better conversations.',['relax: to rest and feel calm','conversation: a talk between people'],'Should phones be allowed at dinner? Give your reason.'],
+['Learning from mistakes','Intermediate','Nobody speaks a new language perfectly at the start. A child falls many times before walking well. Speaking works the same way. Each mistake shows what to practise next, so a learner who speaks every day often improves faster than one who waits to be perfect.',['improve: to get better','practise: to do something again and again'],'Tell about a mistake that taught you something.'],
+['Working from home','Advanced','Working from home saves hours of commuting and gives people more control over their day. It can also blur the line between work and rest, and newcomers may find it harder to learn from colleagues. Many companies therefore mix office days with home days.',['commute: travel to and from work','blur: to make unclear','colleague: a person you work with'],'Which is better for you, office or home? Why?'],
+['Is AI a good teacher?','Advanced','An AI tutor is available at any hour and never gets tired of repeating. Yet it can be wrong, and it does not share your life the way a person does. It may work best as a practice partner that prepares you to speak with real people.',['available: ready to be used','tutor: a private teacher'],'What can a human teacher do that AI cannot?']];
+
+function el(tag,cls,text,parent){const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;if(parent)parent.append(e);return e}
+function stopMic(){if(on){on=false;dict&&dict.stop().catch(()=>{})}clearPending();hush()}
+function show(name){
+  if(name!=='talk')stopMic();else hush();
+  for(const v of ['talk','learn','progress'])$('v-'+v).hidden=v!==name;
+  document.querySelectorAll('nav button').forEach(b=>b.dataset.v===name?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  if(name==='learn')learnHome();if(name==='progress')progress();button();ready();
+}
+function start(t,brief){
+  if(busy){abort&&abort.abort();gen++;busy=false}
+  lesson={t,brief};$('topic').hidden=false;$('topic').firstChild.textContent='Lesson: '+t;show('talk');
+  const line="Let's practise "+t+". Are you ready?";
+  add('msg',line);lesson.brief+=' You already told the user: "'+line+'"';say(line);
+}
+function learnHome(){
+  const box=$('learn');box.textContent='';box.scrollTop=0;
+  for(const [head,list,open] of [['Grammar lessons',GRAMMAR,grammar],['Real-life speaking',PHRASES,phrases],['Reading articles',ARTICLES,article]]){
+    el('h2','',head,box);
+    for(const x of list){const b=el('button','item',x[0],box);el('small','',x[1]+((prefs.done||[]).includes(x[0])?' · practised':''),b);b.onclick=()=>open(x)}
+  }
+}
+function page(title,level){const box=$('learn');box.textContent='';box.scrollTop=0;el('button','btn','← All lessons',box).onclick=()=>{hush();learnHome()};el('h2','',title+' · '+level,box);return box}
+function actions(box,title,read,brief){
+  el('p','','Your speaking task: '+brief.split(' Task: ').pop(),box);
+  if(synth)el('button','btn','Listen',box).onclick=()=>say(read);
+  el('button','btn main','Practise with Maya',box).onclick=()=>{prefs.done=[...new Set([...(prefs.done||[]),title])];savePrefs();start(title,brief)};
+}
+function grammar([t,l,why,ex,task]){const b=page(t,l);el('p','',why,b);ex.forEach(x=>el('p','item',x,b));actions(b,t,ex.join(' '),'Rule: '+why+' Task: '+task)}
+function phrases([t,l,why,lines,task]){const b=page(t,l);el('p','',why,b);lines.forEach(x=>el('p','item',x,b));actions(b,t,lines.join(' '),'Useful phrases: '+lines.join(' / ')+' Task: '+task)}
+function article([t,l,text,words,q]){const b=page(t,l);el('p','',text,b);el('h2','','New words',b);words.forEach(x=>el('p','item',x,b));actions(b,t,text,'The user read this article: "'+text+'" Ask them to discuss it. Task: '+q)}
+
+const today=()=>new Date().toLocaleDateString('en-CA');
+function record(fixes){
+  prefs.days=[...new Set([...(prefs.days||[]),today()])].slice(-400);
+  prefs.said=(prefs.said||0)+1;
+  prefs.fixes=[...fixes,...(prefs.fixes||[])].slice(0,50);savePrefs();
+}
+function progress(){
+  const box=$('progress');box.textContent='';
+  const s=el('div','stats','',box);
+  for(const [n,l] of [[(prefs.days||[]).length,'days practised'],[prefs.said||0,'turns spoken'],[(prefs.done||[]).length,'lessons practised']]){const d=el('div','',l,s);d.prepend(el('b','',String(n)))}
+  el('h2','','Your recent mistakes',box);
+  const f=prefs.fixes||[];
+  if(!f.length){el('p','','Talk with Maya and your corrections will be saved here.',box);return}
+  el('button','btn main','Practise my mistakes',box).onclick=()=>start('your mistakes','Quiz the user on these past mistakes, one at a time: '+f.slice(0,10).map(x=>x.wrong+' -> '+x.right).join('; ')+' Task: I will give you a situation, and you answer with the correct sentence.');
+  for(const x of f){const d=el('div','item','',box);el('s','',x.wrong,d);el('b','',' → '+x.right,d);el('small','',x.why,d)}
+}
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+$('topic').querySelector('button').onclick=()=>{lesson=null;$('topic').hidden=true};
+$('level').value=prefs.level;
+$('level').onchange=e=>{prefs.level=e.target.value;savePrefs()};
+$('voice').onchange=e=>{prefs.voice=e.target.value;savePrefs();say("Hi, I'm Maya. Do you like this voice?")};
+$('test').onclick=()=>say("Hi, I'm Maya. It's really nice to hear from you!");
+fillVoices();if(synth)synth.onvoiceschanged=fillVoices;
+
+render();
+(async()=>{
+  if(!window.claude){status('Reload the page.');return}
+  claude.use('sample').then(s=>{sample=s;if(!s)status('Reload the page.')});
+  dict=await claude.use('dictation');
+  if(!dict){status('No microphone here. Use Google Chrome, or type below.');return}
+  dict.onPartial(({text})=>{if(listening()){partial=text;hear()}});
+  dict.onFinal(({text})=>{if(listening()){heard+=' '+text;partial='';hear()}});
+  dict.onState(({state,reason})=>{
+    if(state!=='idle'||!on)return;
+    if(reason==='stopped'||reason==='viewer_stopped'||reason==='hidden'){on=false;clearPending();hush();status('Paused. Tap Start talking.')}
+    else startMic();
+  });
+})();
+</script>
+</body>
+</html>
